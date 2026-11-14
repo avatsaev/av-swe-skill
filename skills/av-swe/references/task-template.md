@@ -15,7 +15,7 @@ short signatures/data shapes are fine to pin a contract.
 - **Area:** <module / domain / subsystem>
 - **Priority:** P1 | P2 | P3
 - **Estimated size:** XS | S | M    # prefer XS/S; split anything larger
-- **Depends on:** task-### (same or earlier sprint), or "none"
+- **Depends on:** task-### (same sprint), sprint-###/task-### (earlier sprint), or "none"    # list EVERY prerequisite — `implement` runs unlinked tasks in parallel
 
 ## Goal
 (One or two sentences: the single outcome this task delivers.)

@@ -29,11 +29,16 @@ Turn specs (and the existing source) into an ordered plan: `swe/PLAN.md` plus ta
      paths).
    - **Self-contained** — restate the needed behavior/contract so the implementer does not re-derive
      it; point to the spec for full detail.
-   - **Dependency-aware** — list prerequisites by task id (same or earlier sprint).
+   - **Dependency-aware** — list **every** prerequisite in `Depends on`: `task-NNN` for the same
+     sprint, `sprint-NNN/task-NNN` for an earlier one. `implement` runs tasks with no dependency
+     between them in parallel, so position in the sprint implies nothing: a missing link lets two
+     tasks collide, a spurious one forces them to run in sequence.
+   - **Parallel-friendly** — where the work allows, cut tasks so that independent ones write
+     different files; two tasks editing the same file cannot run concurrently.
 5. **Write PLAN.md & verify** — see
    [../references/plan-template.md](../references/plan-template.md). Then verify:
    - every spec (feature + architecture) is covered by at least one task;
-   - no task depends on a later task;
+   - no task depends on a later task, and every `Depends on` id resolves to a real task;
    - `backlog/`, `in_progress/`, `blocked/`, `done/` all exist under every sprint folder, each
      containing a `.gitkeep` (so state folders survive git even when legitimately empty — see
      [../conventions/layout.md](../conventions/layout.md));

@@ -1,17 +1,56 @@
-# Op: `implement` — execute one sprint
+# Op: `implement` — execute sprints
 
-Execute **one** sprint through the state machine. **Input:** a sprint number, folder name, or path
-under the configured `sprintsDir` (default `sprints/`). If none given, pick the **lowest-numbered
-sprint under `sprintsDir` that still has `backlog/` tasks**; if none has backlog tasks, the plan is
-complete — report that and stop.
+Execute one or more sprints through the state machine. **Parallelism is the default:** tasks that
+do not depend on each other run concurrently, one subagent each, wherever that is possible; tasks
+linked by a dependency run sequentially.
 
-For each task in numeric order:
+**Input:** one sprint (number, folder name, or path under the configured `sprintsDir`, default
+`sprints/`) or several (a list, a range such as `001-008`, or "all"). If none given, pick the
+**lowest-numbered sprint under `sprintsDir` that still has `backlog/` tasks**; if none has backlog
+tasks, the plan is complete — report that and stop.
+
+The run's **scope** is every `backlog/` task of the requested sprints. Nothing outside it is
+implemented.
+
+## Schedule
+
+Order comes from the dependency graph; task numbers only break ties.
+
+1. **Graph** — read `Depends on` in every in-scope task. A bare `task-NNN` is in the same sprint;
+   `sprint-NNN/task-NNN` is in an earlier one. A cycle, an id that does not resolve, or a
+   dependency on a later task means the plan is mis-ordered: **stop and report**.
+2. **Ready** — a task is ready when every task in its `Depends on` is in `done/`. A task therefore
+   never runs alongside one it depends on, directly or transitively. In a multi-sprint run,
+   readiness spans the whole scope: a later sprint's task starts as soon as its dependencies are
+   done, even while earlier sprints still have unrelated tasks open.
+3. **Wave** — the next wave is the largest set of ready tasks that are **independent** of each
+   other:
+   - they write disjoint files — compare `Scope references` and `What to build`, and count the
+     shared files tasks rarely list (manifests and lockfiles, migration sequences, generated code,
+     central registries such as routes, exports, or DI wiring);
+   - none needs something another creates or changes. Such an undeclared dependency is a plan
+     defect: add it to the task's `Depends on` and to `PLAN.md`'s task index, then schedule by it.
+
+   When two ready tasks fail either test, the one with the lowest sprint and task number takes the
+   wave and the other waits for a later one. When in doubt, serialize — a wave of one is always
+   correct.
+
+## Run the waves
+
+Repeat — schedule a wave, run it, schedule the next — until no in-scope task is left in `backlog/`:
+
+- **Parallel** — the wave has two or more tasks, the harness can delegate to subagents, and
+  `parallelSprints` is not `false`: run it as a [parallel wave](#parallel-wave).
+- **Sequential** — otherwise: run the wave's tasks one at a time, lowest sprint and task number
+  first, each through steps 1–5.
+
+If tasks remain in `backlog/` but none is ready, **stop and report** the unmet dependency holding
+each one (a task sitting in `in_progress/` or `blocked/`, or one outside the scope that is not in
+`done/`). Never skip ahead of a dependency.
 
 ## 1. Claim
 
-- Pick the lowest-numbered `task-NNN-*` in `backlog/`.
-- Confirm its `Depends on` tasks are already in `done/`. If a dependency is unmet, **stop and
-  report** (the plan is mis-ordered); do not skip ahead.
+- Confirm the task's `Depends on` tasks are in `done/` — the folder, not the `Status:` field.
 - `mv` `backlog/ → in_progress/`; set `Status: in_progress`.
 
 ## 2. Understand
@@ -39,7 +78,8 @@ task done with a failing build or failing tests.**
 If it cannot go green after reasonable effort:
 - Leave the task in `in_progress/`.
 - Append a `## Blocker` section describing what failed and why.
-- **Stop the loop and report**; do not proceed to later tasks (they may depend on this one).
+- **Stop and report**; start no further task or wave — a half-finished task in the tree is not a
+  base to build on.
 
 ## 5. Complete
 
@@ -47,18 +87,48 @@ If it cannot go green after reasonable effort:
   [../references/summary-template.md](../references/summary-template.md): what was built, files changed,
   commands run + results, acceptance-criteria status, follow-ups/`TODO(verify)`.
 - `mv` `in_progress/ → done/`; set `Status: done`.
-- Continue to the next backlog task.
 
-## Optional parallel execution
+## Parallel wave
 
-When `parallelSprints` is true **and** two or more backlog tasks have **no `Depends on` relation to
-each other**, you MAY execute them concurrently by delegating to subagents — each subagent still
-must pass the per-task definition of done and write its own summary before the task is moved to
-`done/`. Never run tasks concurrently if one depends on the other. Keep the fan-out modest and
-coordinate shared-file edits to avoid conflicts.
+You, the agent running this op, are the orchestrator: you alone move task files, write summaries,
+and edit `PLAN.md`. Subagents only change source.
+
+1. **Claim every task in the wave** (step 1) before dispatching any.
+2. **Dispatch one subagent per task, all at once.** A subagent starts with none of your context, so
+   its brief carries everything: the task file path; the instruction to run steps 2–4 for that task
+   only; the gate commands; the files it may write (those its task names — nothing else, and never
+   the plan root); and what to return — the summary filled in per
+   [../references/summary-template.md](../references/summary-template.md), or the blocker.
+3. **Subagents share one working tree**, so a subagent's build or test run can trip over a
+   sibling's unfinished change. Have each run the narrowest gates that prove its task (`gateNotes`,
+   or the task's own verification plan) and report a failure in files it does not own instead of
+   editing them.
+4. **Wave gate** — once every subagent has returned, run the full build, typecheck/lint, and test
+   suite once on the combined tree. This run, not the subagents' own, is what satisfies the
+   definition of done for the wave.
+   - **Green:** complete each task (step 5), saving the subagent's summary with the wave-gate
+     results added.
+   - **Red:** trace the failure to the task that caused it, fix it within that task's scope, and
+     re-run the gate. Nothing moves to `done/` on a red gate.
+5. **Blockers** — a subagent that returns a blocker, or a wave gate that cannot go green, falls
+   under the blocker rule of *Build & test* above. Let the rest of the wave finish and still run
+   the wave gate: complete the tasks it proves green. If it is red — a blocked task's partial work
+   included — every unproven task stays in `in_progress/` with a `## Blocker` saying so. Then stop
+   and report.
+
+Keep the fan-out to what the harness runs well; ready tasks beyond that wait for the next wave,
+lowest numbers first. If the harness gives each subagent its own worktree or branch, merge them
+back one at a time before the wave gate — the gate always runs on the merged tree.
 
 ## End of sprint
 
-When `backlog/` is empty: run the **full build + test suite once more** to confirm the sprint is
-green, then report: tasks completed, total tests added/passing, build status, open
-`TODO(verify)`/blockers, and which sprint is next per `PLAN.md`.
+A sprint is complete when its last task reaches `done/`, and it must get there on a full green
+build + test run. A wave gate is one; after a sequential task, whose own gates may have been
+scoped, run the **full build + test suite once more**.
+
+## Report
+
+When the run ends — scope finished, or stopped on a blocker — report per sprint: tasks completed,
+total tests added/passing, build status, and open `TODO(verify)`/blockers. Then how the run was
+scheduled (the waves, and any tasks serialized for a reason other than `Depends on`) and which
+sprint is next per `PLAN.md`.

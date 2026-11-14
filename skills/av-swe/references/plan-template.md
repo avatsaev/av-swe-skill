@@ -9,7 +9,8 @@ whenever sprints/tasks change. `status` and `validate` are read from (and agains
 # Implementation Plan — <Project / Effort>
 
 > Derived from the specs in `<plan-root>/specs/` and the existing source. Sprints and tasks are in
-> implementation order. Execute with `av-swe implement`, one sprint at a time.
+> implementation order. Execute with `av-swe implement`, one sprint or a range at a time; tasks
+> with no dependency between them run in parallel.
 > **Version:** <v> · **Updated:** <date>
 
 ## Strategy
@@ -32,7 +33,8 @@ hardening; note why this order.)
 ### sprints/sprint-002-<name>
 | Task | Title | Type | Area | Depends on | Covers (specs + source) |
 |------|-------|------|------|-----------|------------------------|
-| ... | | | | | |
+| task-001 | | | | sprint-001/task-002 | |
+| task-002 | | | | none | |
 
 ## Coverage check
 (Confirm every spec — and every major module of the source being changed — is covered by at least

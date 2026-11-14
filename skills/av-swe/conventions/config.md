@@ -12,7 +12,7 @@ Seen by all ops. All fields optional.
   "lint": "npm run lint",             // optional lint gate
   "test": "npm test",                 // test command run as the test gate
   "skipGates": [],                    // e.g. ["lint"] if a stack has no linter
-  "parallelSprints": true,            // allow concurrent execution of independent tasks (see implement)
+  "parallelSprints": true,            // run independent tasks concurrently via subagents (see implement); false = one task at a time
   "notesDir": "notes"                 // optional; name of the notes/ folder
 }
 ```

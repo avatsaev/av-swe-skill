@@ -1,6 +1,6 @@
 ---
 name: av-swe
-description: "Manage a large-scale software engineering project as a versioned, ordered, dependency-aware task plan, executed one sprint at a time through a backlog -> in_progress -> done state machine, with an auditable trail and PLAN.md as the single source of truth. Generalizes the clean-room scope -> plan -> implement pipeline for ordinary (non-clean-room) development: the real source is present and tasks reference it, not just specs. Ops: grill (interrogate a rough feature idea back-and-forth into a decided brief — edge cases, integration points, non-goals — before scoping), scope (capture what to build into swe/specs/), plan (derive sprints+tasks), implement (execute one sprint with a hard build+test definition of done), status/validate (plan health), block/unblock, configure. Use when the user wants to flesh out a rough feature idea, plan a large project, break requirements into sprints/tasks, run a sprint, or inspect plan progress."
+description: "Manage a large-scale software engineering project as a versioned, ordered, dependency-aware task plan, executed one sprint at a time through a backlog -> in_progress -> done state machine, with an auditable trail and PLAN.md as the single source of truth. Generalizes the clean-room scope -> plan -> implement pipeline for ordinary (non-clean-room) development: the real source is present and tasks reference it, not just specs. Ops: grill (interrogate a rough feature idea back-and-forth into a decided brief — edge cases, integration points, non-goals — before scoping), scope (capture what to build into swe/specs/), plan (derive sprints+tasks), implement (execute one or more sprints with a hard build+test definition of done, independent tasks in parallel), status/validate (plan health), block/unblock, configure. Use when the user wants to flesh out a rough feature idea, plan a large project, break requirements into sprints/tasks, run one or more sprints, or inspect plan progress."
 ---
 
 # AV-SWE — plan-driven software engineering at scale
@@ -37,7 +37,7 @@ linked file for the op you're about to run — do not rely on this page alone.
 | `av-swe grill` | Interrogate a rough feature idea into a decided brief (goals, edge cases, integrations) | `swe/grills/<name>.md` | [ops/grill.md](ops/grill.md) |
 | `av-swe scope` | Capture requirements and current architecture into spec docs | `swe/specs/*.md` | [ops/scope.md](ops/scope.md) |
 | `av-swe plan` | Derive an ordered sprint + task plan from specs/source | `swe/PLAN.md`, `swe/sprints/sprint-NNN-*/` | [ops/plan.md](ops/plan.md) |
-| `av-swe implement` | Execute one sprint through the state machine, gated on build+test | task moves + `*-summary.md` | [ops/implement.md](ops/implement.md) |
+| `av-swe implement` | Execute one or more sprints through the state machine — independent tasks in parallel via subagents, dependent tasks in order — gated on build+test | task moves + `*-summary.md` | [ops/implement.md](ops/implement.md) |
 | `av-swe status` | Report plan health: open/in_progress/blocked/done, next sprint, gaps | read-only report | [ops/status.md](ops/status.md) |
 | `av-swe validate` | Check plan integrity (ordering, deps, coverage, ids) | read-only report | [ops/validate.md](ops/validate.md) |
 | `av-swe block` / `unblock` | Move a task to/from the blocked state | task file moves | [ops/block-unblock.md](ops/block-unblock.md) |
@@ -72,13 +72,17 @@ Schema, defaults, and project-specific escape hatches: [conventions/config.md](c
 1. **Task files describe what to build + how to verify — never full implementations.** Short
    signatures/data shapes are fine; source bodies belong in `implement`, not in task files.
 2. **Never mark a task done with a failing build or failing tests.**
-3. **One task at a time by default** (parallel mode is an explicit, guarded exception); always
+3. **Parallel where safe, sequential where dependent.** `implement` runs tasks that do not depend
+   on each other concurrently via subagents and dependency-linked tasks in order; it falls back to
+   one task at a time when subagents are unavailable or `parallelSprints` is `false`. Always
    reflect status by physically moving the file between folders.
-4. **Numeric order = execution order**, both for sprints and tasks within a sprint. Never renumber
-   completed tasks.
-5. **Respect task order and dependencies.** A later task must never depend on something unbuilt.
+4. **Numeric order = planned order**, both for sprints and tasks within a sprint: it is the
+   sequential order and the tie-break. Only `Depends on` decides what may run concurrently. Never
+   renumber completed tasks.
+5. **Respect dependencies.** A task starts only when everything in its `Depends on` is in `done/`;
+   a later task must never depend on something unbuilt.
 6. **Implement only the task in hand.** Do not advance the plan during an `implement` run beyond the
-   current sprint.
+   requested sprint(s).
 7. **Keep `PLAN.md` in sync** whenever sprints/tasks change — it is the single source of truth a
    `status`/`validate`/next-sprint answer is read from.
 8. **Every sprint's four state folders always exist, each with a `.gitkeep`.** Create all four with
@@ -101,5 +105,5 @@ Schema, defaults, and project-specific escape hatches: [conventions/config.md](c
 2. `av-swe grill <idea>` — when a feature is still a rough idea; produces a grilled brief for `scope`.
 3. `av-swe scope` — unless requirements are already written down.
 4. `av-swe plan` — derive `swe/PLAN.md` + `sprints/sprint-001/…` task files.
-5. `av-swe implement` — run sprints in order.
+5. `av-swe implement` — run sprints in order, one at a time or as a range (`implement 001-008`).
 6. `av-swe status` — at any point to see where the project stands.

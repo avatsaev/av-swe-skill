@@ -37,7 +37,10 @@ the plan derives from; treat them as consultable but keep task files as the exec
   `sprint-NNN-[short-kebab-name]`, zero-padded to 3 digits, numbered in **implementation order**
   (sprint-001 is built first).
 - Task files: `task-NNN-[short-kebab-name].md`, zero-padded to 3 digits. **Numbering restarts at
-  001 within each sprint**; numeric order = execution order within the sprint.
+  001 within each sprint**; numeric order = planned order within the sprint (the sequential order —
+  `implement` runs tasks with no dependency between them concurrently).
+- Task references: a bare `task-NNN` always means a task in the same sprint as the file that
+  mentions it; a task in another sprint is `sprint-NNN/task-NNN`.
 - States are **mirrored by the physical folder the file lives in** — never trust the `Status:` field
   alone; it must match the file's location.
 
