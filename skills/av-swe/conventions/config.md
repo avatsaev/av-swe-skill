@@ -28,10 +28,14 @@ what they ran in the summary. A task's own "Test / verification plan" always win
 
 `isolation: "worktree"` trades setup time for reliable per-task gates; it pays off when tasks are
 slow to build or when one unfinished file breaks the build for everyone (most compiled or
-typechecked stacks). Three things to know before turning it on:
+typechecked stacks). `implement` recommends it in its report when a shared-mode run would have
+qualified; it never turns it on by itself. Four things to know before turning it on:
 
 - **`implement` commits.** Claims, one commit per task, and completions land on the branch that is
   checked out; nothing is pushed. With `"shared"`, `implement` never commits.
+- **The plan must be committed first.** Worktrees are cut from `HEAD`, so `implement` stops before
+  doing anything if the plan root has untracked, modified, or gitignored files, or if tracked files
+  elsewhere have uncommitted changes. Commit the output of `plan` before running `implement`.
 - **A new worktree holds tracked files only.** Installed dependencies, build caches, and untracked
   local files (`.env`) are absent, so `worktreeSetup` is where to restore them, e.g.
   `"npm ci && cp ../../<project-dir>/.env ."`. It runs with the worktree as working directory.

@@ -126,7 +126,7 @@ Executes one sprint, or several (`implement 001-008`), and runs as much of the w
 - Tasks linked by a dependency run in order: a task starts only when everything it depends on is in `done/`.
 - In a multi-sprint run, a later sprint's task starts as soon as its dependencies are done, without waiting for the earlier sprints to finish.
 - Without subagents, or with `parallelSprints: false`, the same schedule runs one task at a time.
-- With `isolation: "worktree"`, each parallel task is built in its own git worktree and branch, then squash-merged back as one commit per task. A subagent never builds against a sibling's half-written change, and a blocked task's unfinished work stays on its branch. In this mode `implement` commits (it never pushes); by default subagents share the working tree and nothing is committed.
+- With `isolation: "worktree"`, each parallel task is built in its own git worktree and branch, then squash-merged back as one commit per task. A subagent never builds against a sibling's half-written change, and a blocked task's unfinished work stays on its branch. In this mode `implement` commits (it never pushes) and needs the plan and working tree committed before it starts; by default subagents share the working tree and nothing is committed. A shared-mode run that would have qualified says so in its report.
 
 Every task goes through the same five steps:
 

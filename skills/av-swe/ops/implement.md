@@ -128,11 +128,19 @@ the five steps, and the wave gate are unchanged. What changes is where the work 
 `implement` now **commits** — on the branch checked out when the run started (the *run branch*).
 It never pushes.
 
-**Before the run** — the project must be a git repository with no uncommitted changes to tracked
-files; if it is not, stop and report. Never commit or stash work that is not this run's: every
-commit stages only the files the run itself changed. Everything the run does change — source and
-plan files alike, a `## Blocker` note or a corrected `Depends on` included — ends up committed, so
-the tree is clean whenever a wave starts and when the run stops.
+**Before the run** — check all three; if one fails, stop and report what to commit, and change
+nothing:
+
+- the project is a git repository with at least one commit;
+- tracked files have no uncommitted changes;
+- the whole plan root is committed — `git status --porcelain --ignored -- <planRoot>` lists no
+  plan file (OS or editor clutter aside). Worktrees are cut from `HEAD`: a spec, `PLAN.md`, config,
+  or task file that is untracked or gitignored would be missing from every one of them.
+
+Never commit or stash work that is not this run's: every commit stages only the files the run
+itself changed. Everything the run does change — source and plan files alike, a `## Blocker` note
+or a corrected `Depends on` included — ends up committed, so the tree is clean whenever a wave
+starts and when the run stops.
 
 A parallel wave then follows the steps of [Parallel wave](#parallel-wave), with these differences:
 
@@ -189,3 +197,10 @@ When the run ends — scope finished, or stopped on a blocker — report per spr
 total tests added/passing, build status, and open `TODO(verify)`/blockers. Then how the run was
 scheduled (the waves, and any tasks serialized for a reason other than `Depends on`) and which
 sprint is next per `PLAN.md`.
+
+After a run in the default shared mode, close the report with one line recommending
+`isolation: "worktree"` when all of these hold: the project is a git repository, its tree was clean
+when the run started, and the run had a parallel wave. Say what it would have avoided, if the run
+hit it (a subagent's gates tripping on a sibling's files, a red wave gate that had to be traced to
+a task), and what it needs first (plan root committed; `worktreeSetup` if a fresh checkout cannot
+build). Recommend only — never switch the mode yourself.
