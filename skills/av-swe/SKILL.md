@@ -74,8 +74,10 @@ Schema, defaults, and project-specific escape hatches: [conventions/config.md](c
 2. **Never mark a task done with a failing build or failing tests.**
 3. **Parallel where safe, sequential where dependent.** `implement` runs tasks that do not depend
    on each other concurrently via subagents and dependency-linked tasks in order; it falls back to
-   one task at a time when subagents are unavailable or `parallelSprints` is `false`. Always
-   reflect status by physically moving the file between folders.
+   one task at a time when subagents are unavailable or `parallelSprints` is `false`. Subagents
+   share the working tree unless `isolation` is `"worktree"`, which gives each parallel task its
+   own git worktree and branch and makes `implement` commit (never push). Always reflect status by
+   physically moving the file between folders.
 4. **Numeric order = planned order**, both for sprints and tasks within a sprint: it is the
    sequential order and the tie-break. Only `Depends on` decides what may run concurrently. Never
    renumber completed tasks.
