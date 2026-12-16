@@ -13,7 +13,7 @@ Seen by all ops. All fields optional.
   "test": "npm test",                 // test command run as the test gate
   "skipGates": [],                    // e.g. ["lint"] if a stack has no linter
   "parallelSprints": true,            // run independent tasks concurrently via subagents (see implement); false = one task at a time
-  "isolation": "shared",              // "shared": parallel subagents work in the one working tree; "worktree": one git worktree + branch per parallel task, and implement commits (see implement)
+  "isolation": "shared",              // "shared": parallel subagents work in the one working tree; "worktree": one git worktree + branch per parallel task, and implement commits (see ops/implement-worktree.md)
   "worktreesDir": "../<project-dir>.worktrees",  // "worktree" isolation only: where worktrees are created, relative to project root (default: this sibling of it, <project-dir> being the project root's folder name)
   "worktreeSetup": "npm ci",          // "worktree" isolation only, optional: run in each new worktree before work starts
   "notesDir": "notes"                 // optional; name of the notes/ folder
