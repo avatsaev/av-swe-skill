@@ -37,13 +37,14 @@ npx skillpm install av-swe
 
 ## What it does
 
-Eight operations, driven from a plan root (default `<project-root>/swe/`):
+Nine operations, driven from a plan root (default `<project-root>/swe/`):
 
 | Op | Effect |
 |----|--------|
 | `grill` | Interrogate a rough feature idea back-and-forth into a decided brief before scoping |
 | `scope` | Capture requirements and current architecture into spec docs |
 | `plan` | Derive an ordered sprint + task plan from specs/source |
+| `tension-release` | Optional, any time before `implement`: cut choices that cost more than they give from the brief, specs and backlog tasks |
 | `implement` | Execute one or more sprints through the state machine — independent tasks in parallel, dependent tasks in order — gated on build + test |
 | `status` | Report plan health: open/in_progress/blocked/done, next sprint, gaps |
 | `validate` | Check plan integrity (ordering, deps, coverage, ids) |
@@ -117,6 +118,19 @@ Turns the specs (and the existing source) into an ordered plan: `swe/PLAN.md` pl
   <source media="(prefers-color-scheme: dark)" srcset="docs/anatomy/svg/plan-dark.svg">
   <img alt="Animation of plan: nine tasks are cut from five specs and placed into three sprints in dependency order, each adding a row to PLAN.md, then the plan is verified." src="docs/anatomy/svg/plan-light.svg">
 </picture>
+
+### `tension-release` — cut what costs more than it gives
+
+An optional pass that removes choices which complicate the design for little benefit, before they are built. It runs after `grill`, after `scope` or after `plan`, and rewrites whichever of the brief, the specs and the backlog tasks exist. It never touches source, and it leaves alone anything already in `in_progress/`, `blocked/` or `done/`.
+
+1. **Reads** the brief's decisions, the specs, the plan and enough source to know what already exists.
+2. **Lists candidates**: conveniences with a short workaround, second ways to do the same thing, guards for rare situations, needs nobody has yet, options and settings, choices that pull in another component or an unproven assumption, and new machinery where an existing mechanism would serve. Each comes with its cost counted in the artifacts (tasks, components touched, new contracts, open `TODO(verify)`), what replaces it, what is given up, and a recommendation to cut or keep.
+3. **Asks**: one question per candidate, in one round. The engineer decides every cut. Correctness, data safety, security and the build and test gates are never candidates.
+4. **Applies the cuts upstream first**: the brief gets a new decision per cut (the old rows stay, marked superseded) and lists the cut as deferred; the specs are rewritten to describe the feature after the cuts; backlog tasks are deleted, merged or rewritten, and `PLAN.md` is updated and its version bumped.
+5. **Follows the knock-ons**: machinery that only served a cut goes with it and is reported; anything that would change behavior beyond a decided cut goes back to the engineer.
+6. **Verifies and reports**: no spec or task still asks for something that was cut, the plan passes the `validate` checks, and the report shows each cut with its replacement and what is given up, plus before and after counts.
+
+A cut is deferred, not erased: it is recorded with what replaces it, so it can come back later without a redesign.
 
 ### `implement` — run sprints
 
@@ -267,6 +281,28 @@ swe/
       done/.gitkeep
 ```
 
+### Release the tension (optional)
+
+```
+> av-swe tension-release export-order-history-csv
+```
+
+Run it once something is decided and before it is built: after `grill`, `scope` or `plan`. The agent
+proposes cuts with a recommendation each, you choose, and it rewrites every planning artifact that
+exists so far to match. Without an argument it covers everything not yet implemented.
+
+```
+Cut                  Replaced by                               Given up
+XLSX output          CSV only                                  native spreadsheet formatting
+Scheduled exports    the caller's own cron calls the endpoint  a schedule kept by the app
+Column picker        a fixed column set                        per-user column choice
+
+Went with them: the `export_schedules` table, the XLSX library, one TODO(verify)
+Tasks 12 → 8 · components touched 4 → 2 · open TODO(verify) 2 → 1
+```
+
+The cuts are listed as deferred in the brief, with what replaces each, so they can come back later.
+
 ### Run a sprint
 
 ```
@@ -327,7 +363,8 @@ Every field defaults sanely; a missing file means "use the project's standard co
 
 Use this skill when you want to turn a rough feature idea into a decided definition before specing
 it; plan a large project, feature set, migration, or refactor; break a
-large body of work into sprints and small atomic tasks; execute a planned chunk of work with
+large body of work into sprints and small atomic tasks; strip an over-engineered design or plan
+down before it is built; execute a planned chunk of work with
 confidence it actually builds and verifies; or ask "where are we", "what's next", "is the plan
 consistent".
 

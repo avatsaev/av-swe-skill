@@ -44,6 +44,7 @@ a `grilled` brief is input to `scope`.
 N. <observable result>
 
 ## Decisions
+(A decision replaced later, e.g. by `tension-release`, keeps its row, marked `superseded by Dn`.)
 | # | Theme | Question | Decision | Rationale | Round |
 |---|-------|----------|----------|-----------|-------|
 | D1 | scope | ... | ... | ... | 2 |

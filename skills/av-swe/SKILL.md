@@ -1,6 +1,6 @@
 ---
 name: av-swe
-description: "Plan and run a large software project as a dependency-aware sprint/task plan under swe/, with PLAN.md as the single source of truth and tasks moving backlog -> in_progress -> done. Ops: grill (turn a rough feature idea into a decided brief), scope (write specs), plan (derive sprints + tasks), implement (run sprints, independent tasks in parallel, gated on build+test), status, validate, block/unblock, configure. Use to flesh out a feature idea, plan or break down a big project, run sprints, or check plan progress."
+description: "Plan and run a large software project as a dependency-aware sprint/task plan under swe/, with PLAN.md as the single source of truth and tasks moving backlog -> in_progress -> done. Ops: grill (turn a rough feature idea into a decided brief), scope (write specs), plan (derive sprints + tasks), tension-release (cut over-engineered choices from a brief, specs or plan before they are built), implement (run sprints, independent tasks in parallel, gated on build+test), status, validate, block/unblock, configure. Use to flesh out a feature idea, plan or break down a big project, simplify an over-engineered design or plan, run sprints, or check plan progress."
 ---
 
 # AV-SWE — plan-driven software engineering at scale
@@ -17,6 +17,7 @@ at the step that needs them; open those only when you reach that step.
 | `grill` | Interrogate a rough feature idea into a decided brief → `swe/grills/<name>.md` | [ops/grill.md](ops/grill.md) |
 | `scope` | Capture requirements and current architecture → `swe/specs/*.md` | [ops/scope.md](ops/scope.md) |
 | `plan` | Derive ordered sprints + tasks → `swe/PLAN.md`, `swe/sprints/sprint-NNN-*/` | [ops/plan.md](ops/plan.md) |
+| `tension-release` | Optional, any time before `implement`: cut choices that cost more than they give from the brief, specs, and backlog tasks | [ops/tension-release.md](ops/tension-release.md) |
 | `implement` | Run one or more sprints, gated on build+test; the only op that writes source | [ops/implement.md](ops/implement.md) |
 | `status` | Read-only plan health report | [ops/status.md](ops/status.md) |
 | `validate` | Read-only integrity check (ordering, deps, coverage, ids) | [ops/validate.md](ops/validate.md) |
@@ -28,7 +29,7 @@ schema and defaults (a missing file means the project's standard build/test comm
 invented gate): [conventions/config.md](conventions/config.md).
 
 Typical first use: `configure` (optional) → `grill` (rough idea) → `scope` → `plan` → `implement` →
-`status` any time.
+`status` any time. `tension-release` (optional) fits after `grill`, `scope`, or `plan`.
 
 ## Invariants (all ops)
 
